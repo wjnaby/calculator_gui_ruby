@@ -1,0 +1,77 @@
+#!/usr/bin/env ruby
+# Simple Calculator Interface
+require_relative "../config/application"
+Rails.application.initialize!
+
+require_relative "../app/services/calculator"
+
+calc = Calculator.new
+
+def menu
+  puts "\n" + "=" * 40
+  puts "🧮  WELCOME TO RUBY CALCULATOR CLI"
+  puts "=" * 40
+  puts "1️⃣  Addition (+)"
+  puts "2️⃣  Subtraction (-)"
+  puts "3️⃣  Multiplication (×)"
+  puts "4️⃣  Division (÷)"
+  puts "5️⃣  Power (^)"
+  puts "6️⃣  Square Root (√)"
+  puts "7️⃣  Exit"
+  print "\nChoose an option (1-7): "
+end
+
+loop do
+  menu
+  choice = gets.chomp
+
+  case choice
+  when "1"
+    print "Enter first number: "
+    a = gets.to_f
+    print "Enter second number: "
+    b = gets.to_f
+    puts "Result: #{calc.add(a, b)}"
+  when "2"
+    print "Enter first number: "
+    a = gets.to_f
+    print "Enter second number: "
+    b = gets.to_f
+    puts "Result: #{calc.sub(a, b)}"
+  when "3"
+    print "Enter first number: "
+    a = gets.to_f
+    print "Enter second number: "
+    b = gets.to_f
+    puts "Result: #{calc.mul(a, b)}"
+  when "4"
+    print "Enter dividend: "
+    a = gets.to_f
+    print "Enter divisor: "
+    b = gets.to_f
+    begin
+      puts "Result: #{calc.div(a, b)}"
+    rescue Calculator::CalculatorError => e
+      puts "❌ Error: #{e.message}"
+    end
+  when "5"
+    print "Enter base: "
+    a = gets.to_f
+    print "Enter exponent: "
+    b = gets.to_f
+    puts "Result: #{calc.pow(a, b)}"
+  when "6"
+    print "Enter number: "
+    a = gets.to_f
+    begin
+      puts "Result: #{calc.sqrt(a)}"
+    rescue Calculator::CalculatorError => e
+      puts "❌ Error: #{e.message}"
+    end
+  when "7"
+    puts "👋 Goodbye! Thanks for using Ruby Calculator!"
+    break
+  else
+    puts "⚠️ Invalid choice! Please try again."
+  end
+end

@@ -1,0 +1,103 @@
+#!/usr/bin/env ruby
+# bin/calculator
+require_relative "../config/application"
+
+# Boot Rails minimal environment so our service class autoloads
+Rails.application.initialize!
+
+require "optparse"
+require_relative "../app/services/calculator"
+
+options = {}
+OptionParser.new do |opts|
+  opts.banner = "Usage: bin/calculator [options]"
+
+  opts.on("-eEXPR", "--expr=EXPR", "Evaluate expression (e.g. \"2+2*3\")") do |v|
+    options[:expr] = v
+  end
+
+  opts.on("-m", "--mode MODE", "Mode: 'interactive' or 'single' (default: interactive)") do |v|
+    options[:mode] = v
+  end
+
+  opts.on("-h", "--help", "Show help") do
+    puts opts
+    exit
+  end
+end.parse!
+
+calc = Calculator.new
+
+def safe_print_result(res)
+  if res.is_a?(Float) && res == res.to_i.to_f
+    puts res.to_i
+  else
+    puts res
+  end
+end
+
+mode = options[:mode] || (options[:expr] ? "single" : "interactive")
+
+case mode
+when "single"
+  unless options[:expr]
+    puts "No expression provided. Use -e \"2+2\""
+    exit 1
+  end
+  begin
+    result = calc.evaluate_expression(options[:expr])
+    safe_print_result(result)
+  rescue Calculator::CalculatorError => e
+    STDERR.puts "Error: #{e.message}"
+    exit 2
+  end
+
+when "interactive"
+  puts "Calculator CLI — interactive mode. type 'exit' or 'quit' to leave."
+  loop do
+    print "> "
+    input = STDIN.gets
+    break unless input
+    input = input.chomp
+    break if ["exit", "quit"].include?(input.downcase)
+    next if input.strip.empty?
+
+    # support simple commands: add 1 2  | sub 5 3  | expr 2+3*4
+    parts = input.split
+    begin
+      case parts.first
+      when "add"
+        a, b = parts[1].to_f, parts[2].to_f
+        safe_print_result(calc.add(a, b))
+      when "sub"
+        a, b = parts[1].to_f, parts[2].to_f
+        safe_print_result(calc.sub(a, b))
+      when "mul"
+        a, b = parts[1].to_f, parts[2].to_f
+        safe_print_result(calc.mul(a, b))
+      when "div"
+        a, b = parts[1].to_f, parts[2].to_f
+        safe_print_result(calc.div(a, b))
+      when "pow"
+        a, b = parts[1].to_f, parts[2].to_f
+        safe_print_result(calc.pow(a, b))
+      when "sqrt"
+        a = parts[1].to_f
+        safe_print_result(calc.sqrt(a))
+      when "expr"
+        expr = parts[1..].join(" ")
+        safe_print_result(calc.evaluate_expression(expr))
+      else
+        # fallback: try evaluate whole line as expression
+        safe_print_result(calc.evaluate_expression(input))
+      end
+    rescue Calculator::CalculatorError => e
+      STDERR.puts "Error: #{e.message}"
+    rescue StandardError => e
+      STDERR.puts "Unexpected error: #{e.class} #{e.message}"
+    end
+  end
+else
+  puts "Unknown mode: #{mode}"
+  exit 1
+end
